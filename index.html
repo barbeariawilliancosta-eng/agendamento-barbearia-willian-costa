@@ -434,9 +434,13 @@
           if (dateStr === addDays(today, 1)) return "amanhã";
           return shortDate(dateStr);
         }
-        function slots() {
+        function slots(dateStr) {
+          var last = (dateStr === "2026-12-31") ? 18 : LAST_HOUR;
           var out = [];
-          for (var h = FIRST_HOUR; h <= LAST_HOUR; h++) out.push(pad(h) + ":00");
+          for (var h = FIRST_HOUR; h <= last; h++) {
+            if (h === 12 || h === 13) continue; /* almoço 12h-14h */
+            out.push(pad(h) + ":00");
+          }
           return out;
         }
         function isPastSlot(dateStr, timeStr) {
@@ -447,7 +451,7 @@
           return h * 3600 <= now.seconds;
         }
         function firstAvailable(dateStr) {
-          var list = slots();
+          var list = slots(dateStr);
           for (var i = 0; i < list.length; i++) {
             if (!isPastSlot(dateStr, list[i])) return list[i];
           }
@@ -499,7 +503,7 @@
           el.btnAmanha.classList.toggle("selected", state.date === addDays(today, 1));
 
           el.horarios.innerHTML = "";
-          slots().forEach(function (t) {
+          slots(state.date).forEach(function (t) {
             var past = isPastSlot(state.date, t);
             var b = document.createElement("button");
             b.type = "button";
