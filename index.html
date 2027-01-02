@@ -287,7 +287,7 @@
       <!-- 3. Dia e horário -->
       <section class="card" aria-labelledby="h-quando">
         <h2 id="h-quando">3 · Dia e horário</h2>
-        <p class="hint">Atendimento das 08:00 às 19:00, de hora em hora. O próximo horário disponível já vem selecionado.</p>
+        <p class="hint">Atendimento de segunda a sábado, das 08:00 às 19:00 (almoço das 12:00 às 14:00). Domingo fechado. O próximo horário disponível já vem selecionado.</p>
         <div class="chips" role="group" aria-label="Atalhos de dia">
           <button type="button" class="chip" id="btn-hoje">Hoje</button>
           <button type="button" class="chip" id="btn-amanha">Amanhã</button>
@@ -434,7 +434,12 @@
           if (dateStr === addDays(today, 1)) return "amanhã";
           return shortDate(dateStr);
         }
+        function isSunday(dateStr) {
+          var p = dateStr.split("-");
+          return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 12)).getUTCDay() === 0;
+        }
         function slots(dateStr) {
+          if (isSunday(dateStr)) return []; /* domingo fechado */
           var last = (dateStr === "2026-12-31") ? 18 : LAST_HOUR;
           var out = [];
           for (var h = FIRST_HOUR; h <= last; h++) {
@@ -522,6 +527,9 @@
 
           var noneLeft = !firstAvailable(state.date);
           el.avisoDia.classList.toggle("show", noneLeft);
+          if (isSunday(state.date)) {
+            el.avisoDia.firstChild.textContent = "Domingo a barbearia está fechada. Escolha outro dia para agendar. ";
+          }
           if (state.time && !isPastSlot(state.date, state.time)) {
             el.notaHorario.textContent =
               "Horário selecionado: " + dayLabel(state.date) + ", às " + state.time + ".";
@@ -558,7 +566,7 @@
 
         /* ---------- Links de confirmação ---------- */
         function selectionValid() {
-          return state.date && state.time && !isPastSlot(state.date, state.time);
+          return state.date && state.time && !isSunday(state.date) && !isPastSlot(state.date, state.time);
         }
         function whatsMessage() {
           var lines = [
@@ -685,8 +693,8 @@
             var today = nowInBelem().dateStr;
             state.date = today;
             state.time = firstAvailable(today);
-            if (!state.time) {
-              state.date = addDays(today, 1);
+            while (!state.time) {
+              state.date = addDays(state.date, 1);
               state.time = firstAvailable(state.date);
             }
             renderServices();
@@ -705,8 +713,8 @@
             if (state.date < today) {
               state.date = today;
               state.time = firstAvailable(today);
-              if (!state.time) {
-                state.date = addDays(today, 1);
+              while (!state.time) {
+                state.date = addDays(state.date, 1);
                 state.time = firstAvailable(state.date);
               }
             } else if (state.time && isPastSlot(state.date, state.time)) {
